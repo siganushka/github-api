@@ -7,6 +7,7 @@ namespace Siganushka\ApiFactory\Github\Tests\OAuth;
 use PHPUnit\Framework\TestCase;
 use Siganushka\ApiFactory\Exception\ParseResponseException;
 use Siganushka\ApiFactory\Github\OAuth\AccessToken;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
@@ -100,6 +101,39 @@ class AccessTokenTest extends TestCase
 
         $mockResponse = new MockResponse($body);
         $client = new MockHttpClient($mockResponse);
+
+        (new AccessToken($client))->send(['client_id' => 'foo', 'client_secret' => 'bar', 'code' => 'baz']);
+    }
+
+    public function testSendWithCache(): void
+    {
+        $calls = 0;
+        $data = ['access_token' => 'foo'];
+
+        $client = new MockHttpClient(static function () use (&$calls, $data) {
+            ++$calls;
+
+            return new MockResponse(json_encode($data, \JSON_THROW_ON_ERROR));
+        });
+
+        $request = new AccessToken($client, new ArrayAdapter());
+        $options = ['client_id' => 'foo', 'client_secret' => 'bar', 'code' => 'baz'];
+
+        $first = $request->send($options);
+        $second = $request->send($options);
+
+        static::assertSame($data, $first);
+        static::assertSame($data, $second);
+        static::assertSame(1, $calls);
+    }
+
+    public function testSendWithEmptyResponseParseResponseException(): void
+    {
+        $this->expectException(ParseResponseException::class);
+        $this->expectExceptionMessage('error (0)');
+
+        $body = json_encode([], \JSON_THROW_ON_ERROR);
+        $client = new MockHttpClient(new MockResponse($body));
 
         (new AccessToken($client))->send(['client_id' => 'foo', 'client_secret' => 'bar', 'code' => 'baz']);
     }

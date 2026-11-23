@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace Siganushka\ApiFactory\Github\Tests\OAuth;
 
 use PHPUnit\Framework\TestCase;
+use Siganushka\ApiFactory\Github\ConfigurationExtension;
 use Siganushka\ApiFactory\Github\OAuth\Client;
+use Siganushka\ApiFactory\Github\Tests\ConfigurationTest;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\Exception\MissingOptionsException;
 
 class ClientTest extends TestCase
@@ -101,6 +106,37 @@ class ClientTest extends TestCase
         static::assertStringContainsString('code_challenge_method=', $redirectUrl);
         static::assertStringContainsString('allow_signup=', $redirectUrl);
         static::assertStringContainsString('prompt=', $redirectUrl);
+    }
+
+    public function testGetAccessToken(): void
+    {
+        $data = ['access_token' => 'foo'];
+        $client = new MockHttpClient(new MockResponse(json_encode($data, \JSON_THROW_ON_ERROR)));
+
+        $client = new Client($client);
+        $client->extend(new ConfigurationExtension(ConfigurationTest::create()));
+
+        static::assertSame($data, $client->getAccessToken(['code' => 'baz']));
+    }
+
+    public function testGetUser(): void
+    {
+        $data = ['id' => 65535];
+        $client = new MockHttpClient(new MockResponse(json_encode($data, \JSON_THROW_ON_ERROR)));
+
+        static::assertSame($data, (new Client($client))->getUser(['access_token' => 'foo']));
+    }
+
+    public function testAllowSignupInvalidOptionsException(): void
+    {
+        $this->expectException(InvalidOptionsException::class);
+        $this->expectExceptionMessage('The option "allow_signup" with value "foo" is invalid');
+
+        $this->client->getRedirectUrl([
+            'client_id' => 'foo',
+            'client_secret' => 'bar',
+            'allow_signup' => 'foo',
+        ]);
     }
 
     public function testClientIdMissingOptionsException(): void

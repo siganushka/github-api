@@ -32,6 +32,17 @@ class ConfigurationExtensionTest extends TestCase
         ], $resolver->resolve());
     }
 
+    public function testConfigureOptionsWithPartialDefinedKeys(): void
+    {
+        $resolver = new OptionsResolver();
+        $resolver->setDefined(['client_id']);
+        $this->extension->configureOptions($resolver);
+
+        static::assertEquals([
+            'client_id' => 'test_client_id',
+        ], $resolver->resolve());
+    }
+
     public function testGetExtendedClasses(): void
     {
         static::assertEquals([

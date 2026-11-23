@@ -68,6 +68,17 @@ class UserTest extends TestCase
         (new User($client))->send(['access_token' => 'foo']);
     }
 
+    public function testSendWithEmptyResponseParseResponseException(): void
+    {
+        $this->expectException(ParseResponseException::class);
+        $this->expectExceptionMessage('error (0)');
+
+        $body = json_encode([], \JSON_THROW_ON_ERROR);
+        $client = new MockHttpClient(new MockResponse($body));
+
+        (new User($client))->send(['access_token' => 'foo']);
+    }
+
     public function testAccessTokenMissingOptionsException(): void
     {
         $this->expectException(MissingOptionsException::class);
