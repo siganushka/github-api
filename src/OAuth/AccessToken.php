@@ -90,7 +90,7 @@ class AccessToken extends AbstractRequest
             return StaticResponse::createFromArray($parsedResponse);
         };
 
-        return $this->cache->get($request->__toString(), $callback);
+        return $this->cache->get((string) $request, $callback);
     }
 
     protected function parseResponse(ResponseInterface $response): array
